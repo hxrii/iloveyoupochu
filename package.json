@@ -1,0 +1,20 @@
+{
+  "name": "for-pochu",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview --open"
+  },
+  "dependencies": {
+    "@fontsource/berkshire-swash": "^6.0.0",
+    "@fontsource/figtree": "^6.0.1",
+    "@fontsource/kalam": "^6.0.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

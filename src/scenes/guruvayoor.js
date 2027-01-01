@@ -1,0 +1,88 @@
+// Guruvayoor, first light: the eastern gate, the wall of lamps, and our mandapam.
+import * as THREE from 'three';
+import { makeSky, makeWater, Parts, glow, lean, rng, TAU, lerp, damp, couple, hipRoof, palmGeometry, scatter, windy, C } from '../kit.js';
+
+export function guruvayoorScene(ctx) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 900), r = rng(27), haze = '#f2a08c', sun = [0.3, 0.07, -1];
+  scene.fog = new THREE.Fog(haze, 34, 130);
+  const sky = makeSky({ top: '#28407f', mid: '#b56a94', low: '#ffb486', sunCol: '#ffd49a', sun, sunSize: 0, glow: 0.9, cloud: 0.8, cloudCol: '#ffa5a0' }); scene.add(sky);
+  const hemi = new THREE.HemisphereLight('#d3b4f0', '#7a4a4a', 1.5); scene.add(hemi); const key = new THREE.DirectionalLight('#ffd0a0', 1.9); key.position.set(-6, 9, 9); scene.add(key);
+  const floor = makeWater(130, 90, { deep: '#8a6a68', haze, far: 130, glitter: '#ffd49a', sun, wave: 0.06, mirror: 0.55 }, ctx.res); floor.position.z = -22; scene.add(floor);
+  const P = new Parts(), wall = '#fff0dc', wood = '#6e3a2a', tile = '#b5523a', copper = '#a85f38', gold = '#f2b53a', stone = '#b79f95', gx = 1.6, gz = -24;
+  for (let i = -14; i < 15; i++) P.box(0.05, 0.012, 60, '#5f484c', [i * 2.4, 0.006, -14]); for (let i = 0; i < 20; i++) P.box(70, 0.012, 0.05, '#5f484c', [0, 0.006, 6 - i * 2.4]);
+
+  // Eastern gopuram
+  P.box(15, 0.5, 7, stone, [gx, 0.25, gz]); for (const s of [-1, 1]) { P.box(5.1, 4.4, 5, wall, [gx + s * 4.3, 2.6, gz]); for (let i = 0; i < 4; i++) { P.box(0.3, 4.2, 0.2, '#f7d9b4', [gx + s * (2.1 + i * 1.48), 2.6, gz + 2.55]); } for (let i = 0; i < 3; i++) { P.box(0.85, 1.7, 0.1, wood, [gx + s * (2.85 + i * 1.48), 2.7, gz + 2.52]); for (let k = 0; k < 3; k++) P.box(0.06, 1.7, 0.16, '#c98b4e', [gx + s * (2.6 + i * 1.48 + k * 0.24), 2.7, gz + 2.53]); } P.add(new THREE.CylinderGeometry(0.24, 0.3, 4.2, 14), '#c98b4e', { at: [gx + s * 1.75, 2.5, gz + 3.1] }); P.add(new THREE.CylinderGeometry(0.38, 0.26, 0.4, 14), gold, { at: [gx + s * 1.75, 4.5, gz + 3.1] }); }
+  P.box(3.6, 0.8, 5, wood, [gx, 4.5, gz]); P.box(3.4, 0.25, 5.3, gold, [gx, 4.05, gz]);
+  hipRoof(P, [gx, 4.8, gz], 17, 9.4, 11.6, 5, 1.9, tile);
+  P.box(11, 2.3, 4.5, '#8a4c33', [gx, 7.4, gz]); for (let i = 0; i < 27; i++) P.box(0.13, 2, 0.14, '#d79a5a', [gx - 5.2 + i * 0.4, 7.4, gz + 2.28]); P.box(11.2, 0.22, 4.7, gold, [gx, 6.55, gz]);
+  hipRoof(P, [gx, 8.3, gz], 13.4, 7.4, 8, 3.2, 1.8, tile); P.box(7.5, 1.5, 3, '#8a4c33', [gx, 10.5, gz]); for (let i = 0; i < 18; i++) P.box(0.13, 1.3, 0.14, '#d79a5a', [gx - 3.5 + i * 0.41, 10.5, gz + 1.54]); hipRoof(P, [gx, 11.1, gz], 9.8, 5.4, 5.2, 0.25, 2.5, tile);
+  for (const x of [-2, 0, 2]) { P.add(new THREE.SphereGeometry(0.28, 14, 10), gold, { at: [gx + x, 13.8, gz], scale: [1, 0.8, 1] }); P.add(new THREE.ConeGeometry(0.13, 0.95, 10), gold, { at: [gx + x, 14.4, gz] }); }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4), new THREE.MeshBasicMaterial({ color: '#ffb65a' })); door.position.set(gx, 2.5, gz - 1); scene.add(door); for (const [s, o] of [[4, 0.9], [9, 0.5]]) { const g = glow('#ffc15e', s, o); g.position.set(gx, 2.5, gz + 1); scene.add(g); }
+  // Golden flagstaff rising behind
+  for (let i = 0; i < 30; i++) P.add(new THREE.CylinderGeometry(i % 2 ? 0.2 : 0.27, i % 2 ? 0.2 : 0.27, 0.72, 16), i % 2 ? '#ffce5c' : '#e59f2b', { at: [gx + 6.3, 1 + i * 0.72, gz - 7] }); P.add(new THREE.SphereGeometry(0.5, 16, 12), gold, { at: [gx + 6.3, 22.6, gz - 7] }); P.add(new THREE.ConeGeometry(0.3, 1.3, 12), gold, { at: [gx + 6.3, 23.5, gz - 7] });
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 5, 2, 18), new THREE.MeshLambertMaterial({ color: '#d81f45', side: THREE.DoubleSide })); flag.position.set(gx + 7, 19, gz - 7); scene.add(flag);
+
+  // The lamp walls on either side
+  const lamps = []; const addLamp = (x, y, z, s = 1) => lamps.push({ p: new THREE.Vector3(x, y, z), s, on: r() < 0.07 ? 1 : 0, k: 0, d: 0, h: r() * 9 });
+  for (const s of [-1, 1]) { const a = gx + s * 7.8, w = 17; P.box(w, 4.9, 0.5, '#5b2f28', [a + s * w / 2, 2.5, gz + 1.2]); for (let y = 0; y < 6; y++) { P.box(w, 0.07, 0.34, '#b47643', [a + s * w / 2, 0.72 + y * 0.72, gz + 1.58]); for (let i = 0; i < 27; i++) addLamp(a + s * (0.4 + i * 0.62), 0.86 + y * 0.72, gz + 1.66, 1); } for (let i = 0; i < 10; i++) P.box(0.1, 4.6, 0.2, '#b47643', [a + s * (0.08 + i * 1.86), 2.5, gz + 1.5]); hipRoof(P, [a + s * w / 2, 5, gz + 0.2], w + 1, 4.6, w - 2, 0.3, 1.7, tile); }
+
+  // Lamp tower
+  const dx = -6.1, dz = -13.5; P.add(new THREE.CylinderGeometry(1.25, 1.45, 0.6, 20), stone, { at: [dx, 0.3, dz] }); for (let i = 0; i < 12; i++) { const y = 0.9 + i * 0.66, R = 1.1 - i * 0.068; P.add(new THREE.CylinderGeometry(0.2, 0.24, 0.62, 14), '#c98d33', { at: [dx, y, dz] }); P.add(new THREE.CylinderGeometry(R, R * 0.72, 0.13, 26), '#e2a63d', { at: [dx, y + 0.28, dz] }); const n = 14 - Math.floor(i * 0.55); for (let k = 0; k < n; k++) { const q = (k / n) * TAU; addLamp(dx + Math.cos(q) * R * 0.9, y + 0.42, dz + Math.sin(q) * R * 0.9, 1.1); } } P.add(new THREE.SphereGeometry(0.24, 14, 10), gold, { at: [dx, 8.95, dz] }); P.add(new THREE.ConeGeometry(0.12, 0.7, 10), gold, { at: [dx, 9.4, dz] });
+
+  // Mandapam
+  const mx = 3.1, mz = -4.6, mw = 4.7, md = 3.6, ph = 3.15; P.box(mw + 1.5, 0.22, md + 1.5, stone, [mx, 0.11, mz]); P.box(mw + 0.7, 0.24, md + 0.7, '#c8203f', [mx, 0.34, mz]); P.box(mw + 0.74, 0.07, md + 0.74, gold, [mx, 0.47, mz]);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = mx + sx * mw / 2, z = mz + sz * md / 2; P.add(new THREE.CylinderGeometry(0.11, 0.14, ph, 14), '#9a5533', { at: [x, 0.5 + ph / 2, z] }); for (const y of [0.62, 1.5, 2.5, 3.5]) P.add(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 14), gold, { at: [x, y, z] }); }
+  P.box(mw + 0.4, 0.3, 0.2, '#8a4a30', [mx, ph + 0.55, mz + md / 2]); P.box(mw + 0.4, 0.07, 0.24, gold, [mx, ph + 0.44, mz + md / 2]); for (const s of [-1, 1]) P.box(0.2, 0.3, md + 0.2, '#8a4a30', [mx + s * mw / 2, ph + 0.55, mz]); hipRoof(P, [mx, ph + 0.75, mz], mw + 1.9, md + 1.9, 1.7, 0.2, 1.75, tile); P.add(new THREE.SphereGeometry(0.19, 14, 10), gold, { at: [mx, ph + 2.58, mz] }); P.add(new THREE.ConeGeometry(0.1, 0.7, 10), gold, { at: [mx, ph + 3, mz] });
+  // Flowers: marigold and jasmine, hung by the hundred
+  const fl = []; const str = (a, b, sag, n, cols, s = 0.075) => { for (let i = 0; i <= n; i++) { const u = i / n; fl.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u) - Math.sin(u * Math.PI) * sag, lerp(a[2], b[2], u), cols[Math.floor(i / 2) % cols.length], s]); } }; const mg = ['#ff9a1f', '#ffb62e'], ja = ['#fffdf3', '#fff5dc'];
+  const fz = mz + md / 2 + 0.12, ty = ph + 0.4; for (let i = 0; i < 4; i++) { const a = mx - mw / 2 + i * mw / 4, b = a + mw / 4; str([a, ty, fz], [b, ty, fz], 0.42, 20, mg); str([a, ty - 0.02, fz + 0.03], [b, ty - 0.02, fz + 0.03], 0.24, 20, ja, 0.055); } for (let i = 0; i <= 16; i++) { const x = mx - mw / 2 + (i / 16) * mw, L = 0.35 + Math.pow(Math.abs(i / 8 - 1), 2) * 1.5; str([x, ty, fz - 0.05], [x, ty - L, fz - 0.05], 0, Math.ceil(L / 0.1), i % 2 ? ja : mg, 0.055); }
+  for (const sx of [-1, 1]) { const x = mx + sx * mw / 2; for (let i = 0; i < 90; i++) { const a = i * 0.42, y = 0.65 + i * 0.032; fl.push([x + Math.cos(a) * 0.17, y, mz + md / 2 + Math.sin(a) * 0.17, i % 9 < 5 ? '#ff9a1f' : '#fffdf3', 0.065]); } for (let k = 0; k < 3; k++) str([x, ty, mz - md / 2 + k * md / 3], [x, ty, mz - md / 2 + (k + 1) * md / 3], 0.4, 16, mg); }
+  for (let i = 0; i < 26; i++) { const x = gx - 7.6 + i * 0.61; if (i % 2) str([x, 4.7, gz + 4.75], [x, 3.7 + Math.abs(Math.sin(i)) * 0.4, gz + 4.75], 0, 8, i % 4 === 1 ? mg : ja, 0.09); }
+  { const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial(), fl.length), o = new THREE.Object3D(); fl.forEach((f, i) => { o.position.set(f[0], f[1], f[2]); o.scale.setScalar(f[4]); o.rotation.set(i, i * 2, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, C(f[3])); }); m.frustumCulled = false; scene.add(m); }
+  // Standing brass lamps, and a bowl of petals
+  for (const [x, z, s] of [[mx - 1.85, mz + 1.15, 1], [mx + 1.85, mz + 1.15, 1]]) { P.add(new THREE.CylinderGeometry(0.28, 0.34, 0.1, 20), gold, { at: [x, 0.54, z] }); P.add(new THREE.CylinderGeometry(0.045, 0.06, 1.3 * s, 12), gold, { at: [x, 1.15, z] }); for (const y of [0.85, 1.15, 1.45]) P.add(new THREE.SphereGeometry(0.085, 12, 8), gold, { at: [x, y, z] }); P.add(new THREE.CylinderGeometry(0.3, 0.1, 0.11, 22), gold, { at: [x, 1.82, z] }); P.add(new THREE.ConeGeometry(0.06, 0.42, 10), gold, { at: [x, 2.08, z] }); for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.3; lamps.push({ p: new THREE.Vector3(x + Math.cos(a) * 0.25, 1.94, z + Math.sin(a) * 0.25), s: 0.9, on: 1, k: 1, d: 0, h: r() * 9 }); } }
+  P.add(new THREE.CylinderGeometry(0.34, 0.24, 0.2, 20), gold, { at: [mx, 0.6, mz + 1.35] }); for (let i = 0; i < 26; i++) P.add(new THREE.SphereGeometry(0.06, 6, 5), ['#f0367a', '#ff9a1f', '#fffdf3'][i % 3], { at: [mx + (r() - 0.5) * 0.45, 0.72 + r() * 0.06, mz + 1.35 + (r() - 0.5) * 0.4] });
+
+  // Elephants in their gold
+  const ele = (x, z, ry) => { const E = new Parts(), g = '#554a58', g2 = '#665a66'; const S = (rad, at, sc, c = g, rot) => E.add(new THREE.SphereGeometry(rad, 24, 18), c, { at, scale: sc, rot: rot || [0, 0, 0] });
+    S(1.3, [0, 2.15, -1.1], [0.95, 1, 1.35]); S(0.8, [0, 2.75, 0.75], [0.95, 1.12, 0.9], g2); for (const q of [-1, 1]) { S(0.34, [q * 0.3, 3.35, 0.7], [1, 0.9, 1], g2); for (const lz of [-0.15, -2]) E.add(new THREE.CylinderGeometry(0.33, 0.37, 1.7, 16), g, { at: [q * 0.68, 0.85, lz] }); S(0.72, [q * 1.05, 2.65, 0.45], [0.8, 1.05, 0.14], g, [0, q * 0.55, q * 0.12]); E.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(q * 0.36, 2.3, 1.3), new THREE.Vector3(q * 0.5, 1.9, 1.75), new THREE.Vector3(q * 0.46, 1.95, 2.25)]), 10, 0.075, 8), '#fff8e6'); S(0.05, [q * 0.5, 2.85, 1.32], [1, 1, 1], '#1b1420'); E.box(0.05, 0.6, 0.05, gold, [q * 1.12, 1.7, 0.5]); }
+    const tr = new THREE.CatmullRomCurve3([[0, 2.55, 1.35], [0, 1.9, 1.75], [0, 1.1, 1.75], [0.05, 0.5, 1.6], [0.22, 0.35, 1.85]].map((p) => new THREE.Vector3(...p))); E.add(loft2(tr, (u) => lerp(0.34, 0.11, u)), g2);
+    const sh = new THREE.Shape(); sh.moveTo(-0.52, 0.72); sh.quadraticCurveTo(0, 0.95, 0.52, 0.72); sh.quadraticCurveTo(0.5, 0, 0, -1.25); sh.quadraticCurveTo(-0.5, 0, -0.52, 0.72); E.add(new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, curveSegments: 14 }), '#f7bd3e', { at: [0, 2.85, 1.5], rot: [-0.16, 0, 0] }); for (let i = 0; i < 5; i++) for (let k = -2; k <= 2; k++) { const w = 0.19 * (1 - i * 0.17); E.add(new THREE.SphereGeometry(0.07 * (1 - i * 0.1), 10, 8), i % 2 ? '#ffe39a' : '#d9862a', { at: [k * w, 3.35 - i * 0.31, 1.58 + i * 0.045], scale: [1, 1, 0.6] }); }
+    E.box(1.3, 0.12, 1.5, '#c8203f', [0, 3.45, -1.1]); E.box(1.34, 0.05, 1.54, gold, [0, 3.4, -1.1]); E.add(new THREE.CylinderGeometry(0.035, 0.035, 3, 8), gold, { at: [0, 4.9, -0.9] }); E.add(new THREE.ConeGeometry(1.25, 0.7, 24, 1, true), '#d01f4c', { at: [0, 6.5, -0.9] }); E.add(new THREE.CylinderGeometry(1.26, 1.26, 0.3, 24, 1, true), gold, { at: [0, 6.05, -0.9] }); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU; E.add(new THREE.SphereGeometry(0.06, 6, 5), '#fff1c0', { at: [Math.cos(a) * 1.26, 5.84, -0.9 + Math.sin(a) * 1.26] }); } E.add(new THREE.SphereGeometry(0.12, 10, 8), gold, { at: [0, 6.95, -0.9] });
+    const m = E.mesh(); m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(0.94); scene.add(m); return m; };
+  const loft2 = (c, rad) => { const g = new THREE.TubeGeometry(c, 24, 1, 14), a = g.attributes.position; for (let i = 0; i <= 24; i++) { const p = c.getPointAt(i / 24), k = rad(i / 24); for (let j = 0; j < 15; j++) { const q = i * 15 + j; a.setXYZ(q, p.x + (a.getX(q) - p.x) * k, p.y + (a.getY(q) - p.y) * k, p.z + (a.getZ(q) - p.z) * k); } } g.computeVertexNormals(); return g; };
+  const el = [ele(-2.4, -14, 0.28), ele(9.2, -14, -0.34)];
+  scene.add(P.mesh());
+  const pm = windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.0012), pl = []; for (let i = 0; i < 16; i++) pl.push([gx + (i % 2 ? 1 : -1) * (12 + r() * 26), 0, gz - 9 - r() * 14, r() * 6, 1.45 + r() * 0.7]); scene.add(scatter(palmGeometry(9, { h: 7.5, trunk: '#4a2b3a', leaf: '#3d4f4c', leaf2: '#56705a' }), pm, pl));
+
+  // Us
+  const two = couple(); two.her.position.x = -0.37; two.him.position.x = 0.37; two.her.rotation.y = 0.75; two.him.rotation.y = -0.75; two.position.set(mx, 0.5, mz + 0.35); two.scale.setScalar(1.12); scene.add(two);
+  const halo = glow('#ffcf85', 6.5, 0.3); halo.position.set(mx, 1.9, mz - 0.9); scene.add(halo); const pool = new THREE.PointLight('#ffbf70', 15, 10); pool.position.set(mx, 2.9, mz + 1.5); scene.add(pool); const big = new THREE.PointLight('#ffa54a', 0, 46); big.position.set(gx, 4, gz + 8); scene.add(big);
+
+  // Flames
+  const n = lamps.length, cup = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 5, 0, TAU, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e0a03a', side: THREE.DoubleSide }), n), fm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.062, 8, 7), new THREE.MeshBasicMaterial(), n), o = new THREE.Object3D(), col = new THREE.Color(); cup.frustumCulled = fm.frustumCulled = false; scene.add(cup, fm);
+  const gg = new THREE.BufferGeometry(), ga = new Float32Array(n), gp = new Float32Array(n * 3); lamps.forEach((l, i) => { l.k = l.on; o.position.copy(l.p); o.scale.setScalar(l.s); o.updateMatrix(); cup.setMatrixAt(i, o.matrix); gp.set([l.p.x, l.p.y + 0.12, l.p.z + 0.06], i * 3); }); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gg.setAttribute('k', new THREE.BufferAttribute(ga, 1));
+  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px: { value: 800 } }, vertexShader: 'attribute float k; uniform float px; varying float a; void main(){ a=k; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=px*1.15/-m.z*(.4+.6*k); }', fragmentShader: 'varying float a; void main(){ float d=length(gl_PointCoord-.5)*2.; float g=pow(max(0.,1.-d),2.4); gl_FragColor=vec4(vec3(1.,.52,.16)*g*a*.62,1.); }' }); const gpts = new THREE.Points(gg, gm); gpts.frustumCulled = false; scene.add(gpts);
+
+  // Petals when every lamp is lit
+  const NP = 420, pet = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 5), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#5a2a20' }), NP), pd = []; for (let i = 0; i < NP; i++) { pd.push({ x: -6 + r() * 17, y: -9, z: -9 + r() * 14, p: r() * 9, v: 0.7 + r() * 0.6 }); pet.setColorAt(i, C(['#ff6f9f', '#ffb62e', '#fffdf3', '#f0367a'][i % 4])); } pet.frustumCulled = false; scene.add(pet);
+  let all = false, lit = lamps.filter((l) => l.on).length, last = 0; const base = lit, v = new THREE.Vector3(), frac = () => (lit - base) / (n - base);
+  const finish = () => { if (all) return; all = true; ctx.audio.bell(); lamps.forEach((l) => { if (!l.on) { l.on = 1; l.d = l.p.distanceTo(two.position) * 0.05; } }); pd.forEach((p) => { p.y = 6 + r() * 9; }); };
+  return {
+    scene, camera, floor: 0.03, floorShade: 0.34, fov: 42, hfov: 31, shift: [0.03, 0], shiftTall: [-0.22, 0.13], bloom: [0.42, 0.6, 0.86],
+    resize(st) { gm.uniforms.px.value = st.h * st.ratio / (2 * Math.tan(camera.fov * Math.PI / 360)); },
+    pointer(type, e) {
+      if (type === 'up') return; ctx.canvas.style.cursor = all ? '' : 'pointer'; const R = e.touch ? 62 : 46; let k = 0;
+      for (const l of lamps) if (!l.on) { v.copy(l.p).project(camera); const d = Math.hypot((v.x - e.ndc.x) * innerWidth / 2, (v.y - e.ndc.y) * innerHeight / 2); if (d < R) { l.on = 1; l.d = d * 0.004; k++; } }
+      if (k) { lit += k; if (performance.now() - last > 130) { last = performance.now(); ctx.audio.pluck(Math.floor(frac() * 10)); } const g = Math.min(5, Math.floor(frac() / 0.1)); if (g) ctx.progress('guruvayoor', g); if (g >= 5) finish(); } else if (type === 'down') ctx.audio.bell();
+    },
+    update(dt, t, e) {
+      sky.u.time.value = floor.u.time.value = t; lean(camera, [0, 2.5, 7.6], [0.7, 3.75, -8], e, t, 0.7); let sum = 0;
+      lamps.forEach((l, i) => { if (l.on) { if (l.d > 0) l.d -= dt; else l.k = damp(l.k, 1, 5, dt); } sum += l.k; const fk = l.k * (0.86 + 0.14 * Math.sin(t * 11 + l.h * 7)); o.position.set(l.p.x, l.p.y + 0.09, l.p.z); o.rotation.set(0, 0, 0); o.scale.set(l.s * (0.3 + 0.7 * l.k), l.s * (0.3 + 1.5 * fk), l.s * (0.3 + 0.7 * l.k)); o.updateMatrix(); fm.setMatrixAt(i, o.matrix); col.setRGB(0.12 + 1.3 * l.k, 0.07 + 0.78 * l.k, 0.05 + 0.3 * l.k); fm.setColorAt(i, col); ga[i] = fk; }); fm.instanceMatrix.needsUpdate = true; fm.instanceColor.needsUpdate = true; gg.attributes.k.needsUpdate = true;
+      big.intensity = (sum / n) * 420; hemi.intensity = 1.25 + (sum / n) * 0.5;
+      two.her.rotation.z = Math.sin(t * 0.9) * 0.012; two.him.rotation.z = Math.sin(t * 0.8 + 1) * 0.012; el.forEach((q, i) => { q.rotation.z = Math.sin(t * 0.7 + i * 2) * 0.012; }); const fp = flag.geometry.attributes.position; for (let i = 0; i < fp.count; i++) fp.setZ(i, Math.sin(t * 2.2 + fp.getY(i) * 1.5) * 0.22); fp.needsUpdate = true;
+      if (all || pd[0].y > -8) pd.forEach((p, i) => { p.y -= p.v * dt; if (p.y < 0.02 && all) p.y = 7 + r() * 5; o.position.set(p.x + Math.sin(t + p.p) * 0.5, p.y, p.z); o.rotation.set(t * 1.4 + p.p, t + p.p, p.p); o.scale.setScalar(1); o.updateMatrix(); pet.setMatrixAt(i, o.matrix); }), (pet.instanceMatrix.needsUpdate = true); pet.visible = all;
+    },
+  };
+}

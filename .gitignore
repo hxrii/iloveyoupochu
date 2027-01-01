@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+*.log
+# our own video stays off the public repo
+media
+public/film
