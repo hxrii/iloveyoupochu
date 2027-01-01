@@ -160,7 +160,7 @@ addEventListener('keydown', (e) => {
 function hearts(n = 46) { for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.innerHTML = HEART; const s = d.firstChild, a = Math.random() * 6.28, r = 200 + Math.random() * 600; s.classList.add('fly'); s.style.cssText = `left:50%;top:50%;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;--r:${Math.random() * 400 - 200}deg;--t:${1.5 + Math.random() * 1.5}s`; body.append(s); setTimeout(() => s.remove(), 3000); } }
 
 // ── begin ────────────────────────────────────────────────────
-const progress = (v) => ($('load').querySelector('i').style.transform = `scaleX(${v})`);
+const progress = (v) => $('load').style.setProperty('--p', v);
 async function begin() {
   stage = ctx.stage = new Stage(canvas, { reduced });
   const loader = new THREE.TextureLoader(); let n = 0;
@@ -178,6 +178,8 @@ async function begin() {
   progress(1);
   let last = performance.now();
   go(at && STEPS.includes(at) ? at : 'intro');
+  // lift the loader only once the first page has really been drawn, then start fetching the film
+  (async () => { for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); await wait(350); body.classList.add('ready'); $('load').classList.add('done'); await wait(950); $('load').remove(); movie.preload = 'auto'; movie.load(); })();
   // the rest is made quietly, always the next places first
   (async () => { const todo = new Set(order); while (todo.size) { const here = Math.max(0, order.indexOf(WORLD(step))), next = order.slice(here).find((x) => todo.has(x)) || [...todo][0]; todo.delete(next); if (making[next]) continue; await new Promise((r) => setTimeout(r, step === 'intro' || step === 'lap' ? 30 : 250)); while (stage.next || globe.flying) await new Promise((r) => setTimeout(r, 120)); await build(next).catch((e) => { console.error(next, e); delete making[next]; }); } })();
   stage.renderer.setAnimationLoop((now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (document.hidden) return; tickWind(stage.time); stage.frame(dt); });
