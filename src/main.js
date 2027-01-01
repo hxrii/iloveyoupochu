@@ -164,19 +164,26 @@ const progress = (v) => $('load').style.setProperty('--p', v);
 async function begin() {
   stage = ctx.stage = new Stage(canvas, { reduced });
   const loader = new THREE.TextureLoader(); let n = 0;
-  const T = async (f, srgb = true) => { const t = await loader.loadAsync(`${base}tex/${f}`); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; progress(++n / 14); return t; };
+  const T = async (f, srgb = true) => { const t = await loader.loadAsync(`${base}tex/${f}`); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; progress(++n / 12); return t; };
   const J = (f) => fetch(base + f).then((r) => r.json());
   const [day, night, iday, inight, clouds, water, india] = await Promise.all([T('day.jpg'), T('night.jpg'), T('india-day.jpg'), T('india-night.jpg'), T('clouds.jpg', false), T('water.jpg', false), J('geo-india.json'), document.fonts.load('40px "Berkshire Swash"', 'Pochu').catch(() => {}), document.fonts.load('600 40px Figtree', 'Leh').catch(() => {})]);
   clouds.wrapS = THREE.RepeatWrapping;
   globe = stage.add('globe', globeScene(ctx, { day, night, iday, inight, clouds, water }, india));
   const mods = import.meta.glob(['./scenes/*.js', '!./scenes/globe.js']);
   ctx.day = day; ctx.clouds = clouds;
-  const making = {}, build = (id) => (making[id] ||= (async () => { const m = mods[`./scenes/${id}.js`]; if (!m) return; const w = stage.add(id, (await m())[`${id}Scene`](ctx)); if (id === 'sea') sea = w; try { await stage.renderer.compileAsync(w.scene, w.camera); } catch {} return w; })());
+  const making = {}, build = (id) => (making[id] ||= (async () => { const m = mods[`./scenes/${id}.js`]; if (!m) return; const w = stage.add(id, (await m())[`${id}Scene`](ctx)); if (id === 'sea') sea = w; try { const R = stage.renderer, was = R.getRenderTarget(); R.setRenderTarget(stage.tiny); const done = R.compileAsync(w.scene, w.camera); R.setRenderTarget(was); await Promise.race([done, wait(4000)]); } catch {} return w; })()); // compiled for the picture it is really drawn into, or it would all be compiled twice
   ready = build;
   const q = new URLSearchParams(location.search), at = q.get('at'), order = [...new Set(STEPS.map(WORLD))].filter((x) => x !== 'globe'), first = at && STEPS.includes(at) ? order.indexOf(WORLD(at)) : 0; hold = q.has('hold');
-  for (let i = 0; i < 2; i++) { progress((8 + i * 3) / 14); await new Promise((r) => setTimeout(r)); await build(order[Math.max(0, first) + i] || order[0]); }
+  // every world is made behind the heart, so the first page never stutters; a slow device stops waiting after a few seconds
+  const line = [...order.slice(Math.max(0, first)), ...order.slice(0, Math.max(0, first))], t0 = performance.now();
+  for (let i = 0; i < line.length; i++) { progress(0.5 + (i / line.length) * 0.5); await new Promise((r) => setTimeout(r)); if (i > 1 && performance.now() - t0 > 7000) break; await build(line[i]).catch((e) => { console.error(line[i], e); delete making[line[i]]; if (i < 2) throw e; }); }
   progress(1);
   let last = performance.now();
+  // going to another app and back: the music and the scenes wait for her
+  document.addEventListener('visibilitychange', () => { last = performance.now(); audio.rest(document.hidden); if (document.hidden) { clearTimeout(driftT); movie.pause(); } else if (body.dataset.kind === 'place') drift(10000); });
+  // iPadOS sometimes takes the graphics memory of a page left in the background; come back to the same page
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const u = new URL(location); u.searchParams.set('at', step || 'intro'); const back = () => location.replace(u); if (document.hidden) document.addEventListener('visibilitychange', back, { once: true }); else setTimeout(back, 300); });
+  for (const g of ['gesturestart', 'dblclick']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
   go(at && STEPS.includes(at) ? at : 'intro');
   // lift the loader only once the first page has really been drawn, then start fetching the film
   (async () => { for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); await wait(350); body.classList.add('ready'); $('load').classList.add('done'); await wait(950); $('load').remove(); movie.preload = 'auto'; movie.load(); })();

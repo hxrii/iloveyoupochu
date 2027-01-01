@@ -18,6 +18,7 @@ export class Music {
     const n = a.createBufferSource(); n.buffer = nb; n.loop = true; this.nf = a.createBiquadFilter(); this.nf.type = 'bandpass'; this.nf.Q.value = 0.4; this.ng = a.createGain(); this.ng.gain.value = 0; n.connect(this.nf).connect(this.ng).connect(this.out); n.start();
     this.#vol(3); this.setMood(this.mood); this.#pad(); this.#tune();
   }
+  rest(away) { if (!this.ac) return; if (away) this.ac.suspend(); else this.ac.resume().catch(() => {}); }
   #vol(s = 0.6) { if (this.ac) this.out.gain.setTargetAtTime(this.on ? 0.75 * this.duckv : 0, this.ac.currentTime, s / 3); }
   toggle() { this.on = !this.on; this.#vol(); return this.on; }
   duck(v) { this.duckv = v; this.#vol(1.5); }
@@ -35,7 +36,7 @@ export class Music {
   boom() { if (!this.ac) return; const a = this.ac, n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime; n.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(70, t + 0.9); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.3); n.connect(f).connect(g).connect(this.bus); n.start(t, Math.random() * 2); n.stop(t + 1.4); this.#note(this.#hz(Math.floor(Math.random() * 8), 2), 0.05, t, 1.6); }
   #pad() {
     const a = this.ac, t = a.currentTime, deg = [0, 3, 1, 4][(this.pi = (this.pi ?? -1) + 1) % 4];
-    if (this.on) for (const [d, v] of [[deg, 0.05], [deg + 2, 0.032], [deg + 4, 0.028]]) for (const q of [-5, 5]) { const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = this.#hz(d, 0); o.detune.value = q; f.frequency.value = 700; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 3.5); g.gain.linearRampToValueAtTime(0, t + 10.5); o.connect(f).connect(g).connect(this.bus); o.start(t); o.stop(t + 11); }
+    if (this.on && !document.hidden) for (const [d, v] of [[deg, 0.05], [deg + 2, 0.032], [deg + 4, 0.028]]) for (const q of [-5, 5]) { const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = this.#hz(d, 0); o.detune.value = q; f.frequency.value = 700; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 3.5); g.gain.linearRampToValueAtTime(0, t + 10.5); o.connect(f).connect(g).connect(this.bus); o.start(t); o.stop(t + 11); }
     setTimeout(() => this.#pad(), 7000);
   }
   #tune() {

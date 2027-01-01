@@ -92,6 +92,7 @@ export function makeSky(o) {
 }
 
 // ── water that really reflects, with rings where you touch it ─
+export const beat = { n: 0 }; // one tick per drawn picture
 export function makeWater(w, h, o = {}, res = 1024) {
   const u = {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
@@ -134,7 +135,9 @@ export function makeWater(w, h, o = {}, res = 1024) {
         }`,
     },
   });
-  mesh.rotation.x = -Math.PI / 2; mesh.u = mesh.material.uniforms;
+  mesh.rotation.x = -Math.PI / 2; mesh.u = mesh.material.uniforms; mesh.getRenderTarget().resolveDepthBuffer = false;
+  // the reflection refreshes every other picture; it is stored with its own viewpoint, so it never slides
+  const reflect = mesh.onBeforeRender; let at = -9; mesh.onBeforeRender = (...a) => { const d = beat.n - at; if (d >= 0 && d < 3 && beat.n % 2 === 0) return; at = beat.n; reflect.apply(mesh, a); };
   let n = 0;
   mesh.ring = (x, z, s = 1) => { mesh.u.rings.value[n++ % 10].set(x, z - mesh.u.flow.value, mesh.u.time.value, s); };
   return mesh;
