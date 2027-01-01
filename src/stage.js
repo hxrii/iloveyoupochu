@@ -93,7 +93,7 @@ export class Stage {
     // the finish: deeper contrast, soft vignette, and a breath of grain so skies never band
     this.finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; uniform float time; void main(){ vec3 c=texture2D(tDiffuse,u).rgb; c=mix(c,c*c*(3.-2.*c),.20); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.05); vec2 q=u-.5; c*=1.-dot(q,q)*.42; float g=fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453); c+=(g-.5)*.022; gl_FragColor=vec4(c,1.); }' }); this.composer.addPass(this.finish);
     this.worlds = {}; this.current = null; this.next = null;
-    this.pointer = new THREE.Vector2(); this.eased = new THREE.Vector2();
+    this.pointer = new THREE.Vector2(); this.eased = new THREE.Vector2(); this.halfway = new THREE.Vector2();
     this.ray = new THREE.Raycaster();
     this.time = 0; this.slow = 0;
     this.#listen(canvas);
@@ -162,7 +162,8 @@ export class Stage {
   #finish() { const old = this.current; if (old !== this.next) this.#rest(old); this.after2 = () => this.pass.b.dispose(); this.current = this.next; this.next = null; old.leave?.(); this.onEnd?.(); this.onEnd = null; }
   frame(dt) {
     this.time += dt;
-    this.eased.lerp(this.pointer, 1 - Math.exp(-dt * 3));
+    // eased twice, so a finger landing far away never yanks the camera
+    this.halfway.lerp(this.pointer, 1 - Math.exp(-dt * 3.2)); this.eased.lerp(this.halfway, 1 - Math.exp(-dt * 3.2));
     const still = this.reduced ? 0 : 1;
     const e = { x: this.eased.x * still, y: this.eased.y * still };
     if (!this.next) this.current?.update(dt, this.time, e);
