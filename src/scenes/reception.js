@@ -1,6 +1,6 @@
 // The reception: a lit-up house on a cliff, the beach below, and the two of us in the middle of the floor.
 import * as THREE from 'three';
-import { makeSky, makeWater, NOISE, Parts, glow, lean, rng, TAU, lerp, damp, couple, hipRoof, palmGeometry, scatter, windy, C, fbm, noise, loft, silhouette } from '../kit.js';
+import { makeSky, makeWater, NOISE, Parts, glow, lean, rng, TAU, lerp, damp, couple, dancers, hipRoof, palmGeometry, scatter, windy, C, fbm, noise, loft, silhouette } from '../kit.js';
 
 export function receptionScene(ctx) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 900), r = rng(41), haze = '#e8808a', sun = [-0.52, 0.045, -1], Y = 8;
@@ -62,7 +62,7 @@ export function receptionScene(ctx) {
   const pm = windy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.0018); scene.add(scatter(palmGeometry(61, { h: 8.4, trunk: '#4b2b3c', leaf: '#2c4a48', leaf2: '#4f7055' }), pm, [[4.2, Y, -13, 2.6, 1], [5.4, Y, -19, 0.4, 1.15], [25.6, Y, -9, 1, 1.15], [23, Y, -19, 2, 1.25], [9, Y, -29, 3, 1.1], [14, Y, -36, 0, 1.2], [21, Y, -33, 4, 1.25], [18, Y, -48, 1, 1.2], [26, Y, -56, 2, 1.2], [24, Y, 2, 2.2, 1]]));
 
   // Us
-  const two = couple({ her: { dress: '#e8326f', trim: '#ffcf6a', top: '#b81650' }, him: { top: '#22366f', bottom: '#1b2447', trim: '#ffcf6a', pants: true }, garland: false }); two.her.position.set(0, 0, 0.27); two.him.position.set(0, 0, -0.27); two.her.rotation.y = Math.PI; two.position.set(fx, Y + 0.22, fz); two.scale.setScalar(1.24); scene.add(two); const sp = glow('#ffd6a0', 6, 0.26); sp.position.set(fx, Y + 1.6, fz - 0.6); scene.add(sp);
+  const two = dancers(); two.her.position.set(0, 0, 0.3); two.him.position.set(0, 0, -0.3); two.her.rotation.y = Math.PI; two.position.set(fx, Y + 0.22, fz); two.scale.setScalar(1.24); scene.add(two); const sp = glow('#ffd6a0', 6, 0.26); sp.position.set(fx, Y + 1.6, fz - 0.6); scene.add(sp);
   // Petals
   const NP = 480, pet = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 5), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#6a2a38' }), NP), pd = Array.from({ length: NP }, () => ({ p: new THREE.Vector3(0, -20, 0), v: new THREE.Vector3(), h: r() * 9 })), o = new THREE.Object3D(); for (let i = 0; i < NP; i++) pet.setColorAt(i, C(FL[i % 5])); pet.frustumCulled = false; scene.add(pet);
   let spin = 0, ang = 0.7, count = 0, ni = 0;
@@ -72,7 +72,7 @@ export function receptionScene(ctx) {
     pointer(type, e) { ctx.canvas.style.cursor = 'pointer'; if (type !== 'down') return; spin = Math.min(13, spin + 7.5); ctx.audio.pluck(count); ctx.audio.pluck(count + 2); ctx.audio.pluck(count + 4); ctx.progress('reception', ++count); for (let i = 0; i < 110; i++) { const q = pd[ni++ % NP], a = r() * TAU; q.p.set(fx + Math.cos(a) * 0.5, Y + 1 + r(), fz + Math.sin(a) * 0.5); q.v.set(Math.cos(a) * (1 + r() * 3), 3.4 + r() * 3.6, Math.sin(a) * (1 + r() * 3)); } },
     update(dt, t, e) {
       sky.u.time.value = sea.u.time.value = foam.material.uniforms.time.value = bp.uniforms.time.value = floor.material.uniforms.time.value = t; lean(camera, [0.4, Y + 3.5, 11.6], [4.4, Y + 1.5, -6], e, t, 0.9);
-      spin *= Math.exp(-dt * 1.1); ang += (0.42 + spin) * dt; const k = Math.min(1, spin / 8); two.rotation.y = ang; two.position.set(fx + Math.cos(ang * 0.5) * 0.6, Y + 0.22 + Math.abs(Math.sin(t * 2.2)) * 0.03, fz + Math.sin(ang * 0.5) * 0.5); two.her.rotation.x = -0.05 - k * 0.1; two.him.rotation.x = 0.03 + k * 0.05; two.her.position.z = 0.27 + k * 0.08; floor.material.uniforms.k.value = bp.uniforms.k.value = k;
+      spin *= Math.exp(-dt * 1.1); ang += (0.42 + spin) * dt; const k = Math.min(1, spin / 8); two.rotation.y = ang; two.position.set(fx + Math.cos(ang * 0.5) * 0.6, Y + 0.22 + Math.abs(Math.sin(t * 2.2)) * 0.03, fz + Math.sin(ang * 0.5) * 0.5); two.her.rotation.x = -0.03 - k * 0.03; two.him.rotation.x = 0.02; two.her.position.z = 0.3; floor.material.uniforms.k.value = bp.uniforms.k.value = k;
       cand.forEach((c, i) => { c.material.opacity = 0.78 + Math.sin(t * 9 + i * 3) * 0.12; });
       pd.forEach((q, i) => { if (q.p.y > -10) { q.v.multiplyScalar(Math.exp(-dt * 1.5)); q.v.y -= dt * 2.4; if (q.v.y < -0.9) q.v.y = -0.9; q.p.addScaledVector(q.v, dt); q.p.x += Math.sin(t * 2 + q.h) * 0.3 * dt; if (q.p.y < Y + 0.24 && q.p.x > 1.3) q.p.y = Y + 0.24; else if (q.p.y < 0) q.p.y = -20; } o.position.copy(q.p); if (q.p.y > Y + 0.25) o.rotation.set(t * 2 + q.h, t + q.h, q.h); else o.rotation.set(-Math.PI / 2, 0, q.h); o.updateMatrix(); pet.setMatrixAt(i, o.matrix); }); pet.instanceMatrix.needsUpdate = true;
     },

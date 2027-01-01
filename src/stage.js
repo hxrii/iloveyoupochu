@@ -65,8 +65,9 @@ class WorldPass extends Pass {
     if (!this.from) return;
     // only the fogged window needs the blurred copies, and making them every frame is not free
     for (const [w, r] of [[this.from, this.a], [this.to, this.b]]) { const m = !!w?.glass; if (r.texture.generateMipmaps !== m) { r.texture.generateMipmaps = m; r.texture.minFilter = m ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; r.dispose(); } }
-    draw(this.from, this.a);
-    if (this.to) draw(this.to, this.b);
+    // while one world dissolves into the next, the old one is a still: half the work, and nobody can tell
+    if (!this.to || this.still !== this.from) { draw(this.from, this.a); this.still = this.to ? this.from : null; }
+    if (this.to) draw(this.to, this.b); else this.still = null;
     u.tA.value = this.a.texture; u.tB.value = this.b.texture;
     u.gA.value = this.from.glass || this.blank; u.useA.value = this.from.glass ? 1 : 0;
     u.gB.value = this.to?.glass || this.blank; u.useB.value = this.to?.glass ? 1 : 0;
@@ -83,7 +84,7 @@ export class Stage {
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     const touch = matchMedia('(pointer:coarse)').matches; this.tablet = touch && Math.min(innerWidth, innerHeight) >= 700; this.mobile = touch && !this.tablet;
-    this.ratio = Math.min(devicePixelRatio || 1, this.mobile ? 1.6 : this.tablet ? 1.7 : 1.75);
+    this.ratio = Math.min(devicePixelRatio || 1, 1.5);
     r.setPixelRatio(this.ratio);
     this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
     this.pass = new WorldPass();
@@ -135,7 +136,7 @@ export class Stage {
     let sun = null; world.scene.traverse((o) => { if (o.isDirectionalLight && (!sun || o.intensity > sun.intensity)) sun = o; }); if (!sun || world.flat) return;
     const R = world.reach ?? 17, c = sun.shadow.camera; sun.castShadow = true; sun.shadow.mapSize.setScalar(this.mobile ? 1024 : 2048); c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 110; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3.5; sun.shadow.intensity = world.shade ?? 0.72;
     world.sun = sun; world.sunDir = sun.position.clone().normalize(); world.scene.add(sun.target);
-    world.scene.traverse((o) => { if (o.isMesh && o.material.isMeshLambertMaterial) { o.castShadow = !o.material.transparent && !o.userData.noShadow; o.receiveShadow = true; } });
+    world.scene.traverse((o) => { if (o.isMesh && (o.material.isMeshLambertMaterial || o.material.isMeshPhongMaterial)) { o.castShadow = !o.material.transparent && !o.userData.noShadow; o.receiveShadow = true; } });
     if (world.floor !== undefined) { const f = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: world.dark ?? '#1a1030', opacity: world.floorShade ?? 0.42, depthWrite: false })); f.position.set(0, world.floor, -25); f.receiveShadow = true; world.scene.add(f); }
   }
   // A world we have left gives its graphics memory back; it is uploaded again if she returns.
@@ -164,7 +165,7 @@ export class Stage {
     this.eased.lerp(this.pointer, 1 - Math.exp(-dt * 3));
     const still = this.reduced ? 0 : 1;
     const e = { x: this.eased.x * still, y: this.eased.y * still };
-    this.current?.update(dt, this.time, e);
+    if (!this.next) this.current?.update(dt, this.time, e);
     if (this.next) {
       this.next.update(dt, this.time, e);
       this.tt += dt / this.td;
@@ -181,7 +182,8 @@ export class Stage {
     this.bloom.strength = L(0); this.bloom.radius = L(1); this.bloom.threshold = L(2);
     this.composer.render(); if (this.after2 && !this.next) { this.after2(); this.after2 = null; } if (this.after) { const f = this.after; this.after = null; f(); }
     // If the device struggles, quietly draw fewer pixels.
-    if (this.next || dt > 0.045) return; this.slow = dt > 1 / 50 ? this.slow + 1 : Math.max(0, this.slow - 0.7);
-    if (this.slow > 40 && this.ratio > 1) { this.slow = 0; this.ratio = Math.max(1, this.ratio * 0.86); this.renderer.setPixelRatio(this.ratio); this.resize(); }
+    if (this.next) { this.n = this.sum = 0; return; } const now = performance.now(), gap = now - (this.was || now); this.was = now; if (gap > 150) return;
+    this.sum = (this.sum || 0) + gap; if ((this.n = (this.n || 0) + 1) < 36) return; const mean = this.sum / this.n; this.n = this.sum = 0;
+    if (mean > 19.5 && this.ratio > 1) { this.ratio = Math.max(1, this.ratio * (mean > 27 ? 0.75 : 0.88)); this.renderer.setPixelRatio(this.ratio); this.resize(); }
   }
 }

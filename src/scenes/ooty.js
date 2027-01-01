@@ -46,7 +46,7 @@ export function ootyScene(ctx) {
   const puffs = Array.from({ length: 46 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: '#fffaf2', transparent: true, depthWrite: false, opacity: 0, fog: false })); s.userData = { t: 9 }; scene.add(s); return s; }); let pi = 0, acc = 0; const mists = Array.from({ length: 8 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: '#fff8ea', transparent: true, depthWrite: false, opacity: 0.35, fog: false })); s.scale.set(28 + r() * 16, 5 + r() * 3, 1); s.userData = { x: i * 15, y: -2 + r() * 2, z: -22 - r() * 18 }; scene.add(s); return s; });
   const hearts = heartStream(scene, 30, 0.11), v = new THREE.Vector3(); let way = 0, sp = 5.5, boost = 0, count = 0, fl = 0;
   return {
-    scene, camera, reach: 11, fov: 40, hfov: 30, shift: [0, 0], shiftTall: [0, 0.03], bloom: [0.2, 0.6, 0.95],
+    scene, camera, reach: 11, fov: 40, hfov: 43, shift: [0, 0], shiftTall: [0, 0.03], bloom: [0.2, 0.6, 0.95],
     pointer(type) { ctx.canvas.style.cursor = 'pointer'; if (type !== 'down') return; fl = 1; boost = 1.6; ctx.audio.pluck(9); if (count % 2 === 0) ctx.audio.whistle(); her.getWorldPosition(v); hearts.add(v.x, v.y + 1.8, v.z + 0.5, 5); ctx.snap?.(() => { her.getWorldPosition(v); v.y += 1.3; v.z += 0.45; return v.project(camera); }); ctx.progress('ooty', ++count); },
     update(dt, t, e) {
       boost *= Math.exp(-dt * 0.6); sp = damp(sp, 5.5 + boost, 2, dt); way += sp * dt; sky.u.time.value = land.uniforms.time.value = t; hills.forEach((h, i) => (h.position.x = -(way * 0.9 % LEN) + (i - 1) * LEN + 20)); nears.forEach((m, i) => (m.position.x = -(way % NL) + (i - 1) * NL - 6)); wheels.forEach((w) => (w.rotation.z = -way / 0.33));
