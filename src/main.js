@@ -46,10 +46,11 @@ function show(id, kind = id) {
   body.dataset.step = id; body.dataset.kind = kind; body.classList.toggle('pictures', kind === 'place' && TRIPS.some((p) => p.id === id)); canvas.style.cursor = '';
 }
 // Pages with several scenes play through on their own; a touch gives her a little longer.
-let driftT = 0, paused = false;
+let driftT = 0, paused = true; // scenes wait for her tap; the play button lets them run by themselves
 const onward = () => { const n = STEPS[STEPS.indexOf(step) + 1], p = PLACES.find((q) => q.id === step); return p?.group && GROUP(n) === p.group ? n : null; };
 function drift(ms) { clearTimeout(driftT); const n = onward(), b = $('pnext'); b.classList.remove('timed'); $('auto').hidden = !n; if (!n || hold || paused) return; void b.offsetWidth; b.style.setProperty('--dur', `${ms}ms`); b.classList.add('timed'); const mine = token; driftT = setTimeout(() => { if (mine === token) go(n); }, ms); }
-function setPaused(p) { paused = p; $('auto').classList.toggle('on', p); $('auto').setAttribute('aria-label', p ? 'Play the scenes by themselves again' : 'Pause here, and move on only when I tap'); drift(10000); }
+function setPaused(p) { paused = p; $('auto').classList.toggle('on', p); $('auto').setAttribute('aria-label', p ? 'Play the scenes by themselves' : 'Pause here, and move on only when I tap'); drift(10000); }
+setPaused(paused);
 $('auto').onclick = () => { setPaused(!paused); audio.pluck(paused ? 2 : 6); };
 canvas.addEventListener('pointerdown', () => body.dataset.kind === 'place' && drift(10000));
 async function go(id) {
